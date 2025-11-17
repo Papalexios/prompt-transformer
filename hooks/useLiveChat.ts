@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import type { LiveSession } from '@google/genai';
 import { connectLive } from '../services/geminiService';
 import { createBlob, decode, decodeAudioData } from '../utils/audioUtils';
+import { useLLMProvider } from '../contexts/LLMProviderContext';
 
 interface TranscriptionEntry {
   speaker: 'user' | 'model';
@@ -9,6 +10,7 @@ interface TranscriptionEntry {
 }
 
 export const useLiveChat = () => {
+  const { config } = useLLMProvider();
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const [isActive, setIsActive] = useState<boolean>(false);
   const [isMicAllowed, setIsMicAllowed] = useState<boolean | null>(null);
@@ -54,6 +56,16 @@ export const useLiveChat = () => {
   }, []);
 
   const start = useCallback(async () => {
+    if (!config.apiKey) {
+        setError('API Key is not configured. Please add it in the settings.');
+        return;
+    }
+    if (config.provider !== 'gemini') {
+        setError('Live Chat currently only supports Gemini. Please select a Gemini provider in the settings.');
+        return;
+    }
+
+
     setIsConnecting(true);
     setError(null);
     setTranscript([]);
@@ -70,7 +82,7 @@ export const useLiveChat = () => {
       nextStartTimeRef.current = 0;
 
 
-      sessionPromiseRef.current = connectLive({
+      sessionPromiseRef.current = connectLive(config.apiKey, {
         onopen: () => {
           setIsConnecting(false);
           setIsActive(true);
@@ -148,12 +160,14 @@ export const useLiveChat = () => {
       if((err as Error).name === 'NotAllowedError'){
           setError('Microphone permission denied. Please allow microphone access in your browser settings.');
           setIsMicAllowed(false);
+      } else if (err instanceof Error) {
+        setError(err.message || 'Failed to start the session. Please check your API key and try again.');
       } else {
-          setError('Failed to start the session. Please try again.');
+        setError('Failed to start the session. Please try again.');
       }
       setIsConnecting(false);
     }
-  }, [cleanup]);
+  }, [cleanup, config]);
 
   useEffect(() => {
     return () => {

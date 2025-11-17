@@ -1,24 +1,13 @@
 import { GoogleGenAI, GenerateContentResponse, Modality, LiveSession } from '@google/genai';
 import type { GroundingChunk } from '../types';
 
-let aiInstance: GoogleGenAI | null = null;
-
-const getAi = (): GoogleGenAI => {
-  // This function prevents the app from crashing on startup if the API key is not set.
-  // The error is thrown when an API call is made, allowing the UI to handle it gracefully.
-  if (aiInstance) {
-    return aiInstance;
-  }
-  
-  // Safely access the API key to avoid "process is not defined" errors in the browser.
-  const apiKey = (typeof process !== 'undefined' && process.env?.API_KEY) || null;
-
+const getAi = (apiKey: string): GoogleGenAI => {
   if (!apiKey) {
-    throw new Error("API_KEY environment variable is not configured. Please set it up in your deployment settings.");
+    throw new Error("API Key is not configured. Please set it in the settings.");
   }
-
-  aiInstance = new GoogleGenAI({ apiKey });
-  return aiInstance;
+  // Create a new instance per call to ensure the correct API key is used,
+  // especially if the user changes it in settings.
+  return new GoogleGenAI({ apiKey });
 };
 
 
@@ -41,6 +30,8 @@ Receive the user's raw input. Output ONLY the transformed, SOTA prompt. Do not i
 
 
 export const enhancePromptStream = async (
+  apiKey: string,
+  model: string,
   prompt: string,
   callbacks: {
     onChunk: (chunk: string) => void;
@@ -49,9 +40,9 @@ export const enhancePromptStream = async (
   }
 ) => {
   try {
-    const ai = getAi();
+    const ai = getAi(apiKey);
     const stream = await ai.models.generateContentStream({
-      model: "gemini-2.5-pro",
+      model: model,
       contents: prompt,
       config: {
         systemInstruction: PROMPT_ENHANCEMENT_SYSTEM_INSTRUCTION,
@@ -74,9 +65,9 @@ export const enhancePromptStream = async (
   }
 };
 
-export const generateSpeech = async (text: string): Promise<string | null> => {
+export const generateSpeech = async (apiKey: string, text: string): Promise<string | null> => {
     try {
-        const ai = getAi();
+        const ai = getAi(apiKey);
         const response: GenerateContentResponse = await ai.models.generateContent({
             model: "gemini-2.5-flash-preview-tts",
             contents: [{ parts: [{ text: `Say with a clear and engaging voice: ${text}` }] }],
@@ -91,20 +82,24 @@ export const generateSpeech = async (text: string): Promise<string | null> => {
         });
         const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
         return base64Audio || null;
-    } catch (error) {
+    } catch (error)
+    {
         console.error("Error generating speech:", error);
         throw new Error("Failed to generate speech.");
     }
 };
 
-export const connectLive = (callbacks: {
-    onopen: () => void;
-    onmessage: (message: any) => void;
-    onerror: (e: ErrorEvent) => void;
-    onclose: (e: CloseEvent) => void;
-}): Promise<LiveSession> => {
+export const connectLive = (
+    apiKey: string,
+    callbacks: {
+        onopen: () => void;
+        onmessage: (message: any) => void;
+        onerror: (e: ErrorEvent) => void;
+        onclose: (e: CloseEvent) => void;
+    }
+): Promise<LiveSession> => {
     try {
-        const ai = getAi();
+        const ai = getAi(apiKey);
         return ai.live.connect({
             model: 'gemini-2.5-flash-native-audio-preview-09-2025',
             callbacks,

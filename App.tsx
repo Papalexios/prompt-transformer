@@ -1,16 +1,22 @@
 import React, { useState, lazy, Suspense } from 'react';
-import { SparklesIcon, MicrophoneIcon, LoadingSpinner, LogoIcon } from './components/Icons';
+import { SparklesIcon, MicrophoneIcon, LoadingSpinner, LogoIcon, SettingsIcon, BrainCircuitIcon } from './components/Icons';
 import { ThemeToggle } from './components/ThemeToggle';
+import { useLLMProvider } from './contexts/LLMProviderContext';
 
 const PromptOptimizer = lazy(() => import('./components/PromptOptimizer').then(module => ({ default: module.PromptOptimizer })));
 const LiveChat = lazy(() => import('./components/LiveChat').then(module => ({ default: module.LiveChat })));
 const Testimonials = lazy(() => import('./components/Testimonials').then(module => ({ default: module.Testimonials })));
+// FIX: Correctly lazy-load the SettingsModal component. Since it's a default export,
+// we can import it directly without the .then() block used for named exports.
+const SettingsModal = lazy(() => import('./components/SettingsModal'));
 
 
 type View = 'optimizer' | 'live';
 
 const App: React.FC = () => {
   const [activeView, setActiveView] = useState<View>('optimizer');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { config } = useLLMProvider();
 
   const navButtonClasses = (view: View) => 
     `flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/80 ${
@@ -43,12 +49,30 @@ const App: React.FC = () => {
                 <span className="hidden sm:inline">Live Chat</span>
               </button>
             </nav>
-            <ThemeToggle />
+            <div className="flex items-center p-1 bg-slate-200 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-full">
+                <button
+                    onClick={() => setIsSettingsOpen(true)}
+                    className="p-2 rounded-full text-slate-700 dark:text-gray-300 hover:bg-slate-300/70 dark:hover:bg-slate-700/60 transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/80"
+                    aria-label="Open settings"
+                >
+                    <SettingsIcon className="w-5 h-5" />
+                </button>
+                <ThemeToggle />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-grow container mx-auto p-4 sm:p-6 md:p-8 pb-12 flex justify-center">
+      <main className="flex-grow container mx-auto p-4 sm:p-6 md:p-8 pb-12 flex flex-col items-center">
+        {!config.apiKey && (
+            <div className="w-full max-w-4xl mb-6 p-4 bg-purple-100 dark:bg-purple-900/40 border border-purple-300 dark:border-purple-700/60 text-purple-800 dark:text-purple-200 rounded-lg flex items-center gap-4 animate-fade-in">
+                <BrainCircuitIcon className="w-8 h-8 flex-shrink-0 text-purple-600 dark:text-purple-400" />
+                <div>
+                    <h3 className="font-bold">Welcome to SOTA Prompt Transformer!</h3>
+                    <p className="text-sm">To get started, please configure your AI provider and API key in the <button onClick={() => setIsSettingsOpen(true)} className="underline font-semibold hover:text-purple-600 dark:hover:text-purple-300">settings</button>.</p>
+                </div>
+            </div>
+        )}
         <Suspense fallback={<div className="flex items-center justify-center h-full"><LoadingSpinner className="w-10 h-10" /></div>}>
           <div className="animate-fade-in w-full">
             {activeView === 'optimizer' && <PromptOptimizer />}
@@ -59,6 +83,7 @@ const App: React.FC = () => {
 
       <Suspense fallback={<div />}>
         <Testimonials />
+        <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </Suspense>
       
       <footer className="w-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-gray-400 py-10 border-t border-slate-300 dark:border-slate-700">

@@ -5,6 +5,7 @@ import { SparklesIcon, CopyIcon, VolumeUpIcon, CheckIcon, LinkIcon, MicrophoneIc
 import type { GroundingChunk, PromptHistoryEntry } from '../types';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { usePromptHistory } from '../hooks/usePromptHistory';
+import { useLLMProvider } from '../contexts/LLMProviderContext';
 
 
 type State = {
@@ -70,6 +71,7 @@ function reducer(state: State, action: Action): State {
 export const PromptOptimizer: React.FC = () => {
   const [userInput, setUserInput] = useState<string>('');
   const [state, dispatch] = useReducer(reducer, initialState);
+  const { config } = useLLMProvider();
   const { status, enhancedPrompt, sources, error: apiError } = state;
   const { history, addHistoryEntry, clearHistory, removeHistoryEntry } = usePromptHistory();
 
@@ -99,12 +101,24 @@ export const PromptOptimizer: React.FC = () => {
   const isLoading = status === 'loading' || status === 'streaming';
 
   const handleTransform = useCallback(async () => {
-    if (!userInput.trim()) return;
+    if (!userInput.trim() || !config.apiKey) {
+        if (!config.apiKey) {
+            dispatch({ type: 'SET_ERROR', payload: 'API Key is not configured. Please add it in the settings.' });
+        }
+        return;
+    };
+    
+    // For now, this feature only supports Gemini
+    if (config.provider !== 'gemini') {
+        dispatch({ type: 'SET_ERROR', payload: `The Prompt Optimizer currently only supports Gemini models. Please select a Gemini model in the settings.` });
+        return;
+    }
+
 
     dispatch({ type: 'START_TRANSFORM' });
     setIsCopied(false);
 
-    await enhancePromptStream(userInput, {
+    await enhancePromptStream(config.apiKey, config.model, userInput, {
       onChunk: (chunk) => {
         dispatch({ type: 'STREAM_CHUNK', payload: chunk });
       },
@@ -115,7 +129,7 @@ export const PromptOptimizer: React.FC = () => {
         dispatch({ type: 'SET_ERROR', payload: err.message || 'An unknown error occurred.' });
       },
     });
-  }, [userInput]);
+  }, [userInput, config]);
   
   const handleMicClick = () => {
     if (isRecording) {
@@ -133,10 +147,17 @@ export const PromptOptimizer: React.FC = () => {
   }, [enhancedPrompt]);
 
   const handleSpeak = useCallback(async () => {
-    if (!enhancedPrompt || isSpeaking) return;
+    if (!enhancedPrompt || isSpeaking || !config.apiKey) return;
+    
+    // For now, this feature only supports Gemini
+    if (config.provider !== 'gemini') {
+        dispatch({ type: 'SET_ERROR', payload: `Text-to-speech currently only supports Gemini. Please select a Gemini model in the settings.` });
+        return;
+    }
+
     setIsSpeaking(true);
     try {
-      const base64Audio = await generateSpeech(enhancedPrompt);
+      const base64Audio = await generateSpeech(config.apiKey, enhancedPrompt);
       if (base64Audio) {
         const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
         const decodedBytes = decode(base64Audio);
@@ -154,7 +175,7 @@ export const PromptOptimizer: React.FC = () => {
       dispatch({ type: 'SET_ERROR', payload: "Could not generate audio for this prompt." });
       setIsSpeaking(false);
     }
-  }, [enhancedPrompt, isSpeaking]);
+  }, [enhancedPrompt, isSpeaking, config]);
   
   const handleSelectHistory = (entry: PromptHistoryEntry) => {
       setUserInput(entry.userInput);
@@ -170,7 +191,7 @@ export const PromptOptimizer: React.FC = () => {
           Transform Simple Ideas into SOTA Prompts
         </h2>
         <p className="text-center text-lg text-slate-600 dark:text-gray-400 mb-8 max-w-3xl mx-auto">
-          SOTA Prompt Transformer bridges the gap between your ideas and exceptional AI-generated content. It transforms simple thoughts into powerful, State-of-the-Art (SOTA) prompts, ensuring you get the best possible results from Gemini every time.
+          SOTA Prompt Transformer bridges the gap between your ideas and exceptional AI-generated content. It transforms simple thoughts into powerful, State-of-the-Art (SOTA) prompts, ensuring you get the best possible results from your chosen AI provider.
         </p>
         <div className="grid md:grid-cols-3 gap-6 text-center">
           <div className="bg-slate-100 dark:bg-black/50 p-6 rounded-lg border border-slate-200 dark:border-white/10">
@@ -243,8 +264,8 @@ export const PromptOptimizer: React.FC = () => {
 
         <button
           onClick={handleTransform}
-          disabled={isLoading || !userInput.trim()}
-          className="mt-4 w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 disabled:bg-gradient-to-r disabled:from-gray-500 disabled:to-gray-600 dark:disabled:from-gray-600 dark:disabled:to-gray-700 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-black focus:ring-purple-500"
+          disabled={isLoading || !userInput.trim() || !config.apiKey}
+          className="mt-4 w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 disabled:opacity-50 disabled:bg-gradient-to-r disabled:from-gray-500 disabled:to-gray-600 dark:disabled:from-gray-600 dark:disabled:to-gray-700 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-black focus:ring-purple-500"
         >
           {status === 'loading' || status === 'streaming' ? (
             <>
@@ -281,7 +302,7 @@ export const PromptOptimizer: React.FC = () => {
                   </code>
                 </pre>
                 <div className="absolute top-3 right-3 flex gap-2">
-                  <button onClick={handleSpeak} disabled={isSpeaking || status !== 'success'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors" aria-label="Read prompt aloud">
+                  <button onClick={handleSpeak} disabled={isSpeaking || status !== 'success' || config.provider !== 'gemini'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors" aria-label="Read prompt aloud">
                     <VolumeUpIcon className="w-5 h-5 text-slate-700 dark:text-gray-300" />
                   </button>
                   <button onClick={handleCopyToClipboard} disabled={status !== 'success'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors" aria-label="Copy prompt">
