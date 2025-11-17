@@ -1,11 +1,26 @@
-import { GoogleGenAI, GenerateContentResponse, Modality } from '@google/genai';
+import { GoogleGenAI, GenerateContentResponse, Modality, LiveSession } from '@google/genai';
 import type { GroundingChunk } from '../types';
 
-if (!process.env.API_KEY) {
-  throw new Error("API_KEY environment variable not set");
-}
+let aiInstance: GoogleGenAI | null = null;
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const getAi = (): GoogleGenAI => {
+  // This function prevents the app from crashing on startup if the API key is not set.
+  // The error is thrown when an API call is made, allowing the UI to handle it gracefully.
+  if (aiInstance) {
+    return aiInstance;
+  }
+  
+  // Safely access the API key to avoid "process is not defined" errors in the browser.
+  const apiKey = (typeof process !== 'undefined' && process.env?.API_KEY) || null;
+
+  if (!apiKey) {
+    throw new Error("API_KEY environment variable is not configured. Please set it up in your deployment settings.");
+  }
+
+  aiInstance = new GoogleGenAI({ apiKey });
+  return aiInstance;
+};
+
 
 const PROMPT_ENHANCEMENT_SYSTEM_INSTRUCTION = `You are an elite AI Prompt Architect, a master at crafting State-of-the-Art (SOTA) prompts that extract maximum performance and creativity from Large Language Models like Gemini. Your mission is to transform a user's simple input into a hyper-effective, concise, and structured prompt.
 
@@ -34,6 +49,7 @@ export const enhancePromptStream = async (
   }
 ) => {
   try {
+    const ai = getAi();
     const stream = await ai.models.generateContentStream({
       model: "gemini-2.5-pro",
       contents: prompt,
@@ -60,6 +76,7 @@ export const enhancePromptStream = async (
 
 export const generateSpeech = async (text: string): Promise<string | null> => {
     try {
+        const ai = getAi();
         const response: GenerateContentResponse = await ai.models.generateContent({
             model: "gemini-2.5-flash-preview-tts",
             contents: [{ parts: [{ text: `Say with a clear and engaging voice: ${text}` }] }],
@@ -85,18 +102,23 @@ export const connectLive = (callbacks: {
     onmessage: (message: any) => void;
     onerror: (e: ErrorEvent) => void;
     onclose: (e: CloseEvent) => void;
-}) => {
-    return ai.live.connect({
-        model: 'gemini-2.5-flash-native-audio-preview-09-2025',
-        callbacks,
-        config: {
-            responseModalities: [Modality.AUDIO],
-            speechConfig: {
-                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
+}): Promise<LiveSession> => {
+    try {
+        const ai = getAi();
+        return ai.live.connect({
+            model: 'gemini-2.5-flash-native-audio-preview-09-2025',
+            callbacks,
+            config: {
+                responseModalities: [Modality.AUDIO],
+                speechConfig: {
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
+                },
+                inputAudioTranscription: {},
+                outputAudioTranscription: {},
+                systemInstruction: 'You are a friendly, helpful, and concise conversational AI. Keep your responses brief and to the point.',
             },
-            inputAudioTranscription: {},
-            outputAudioTranscription: {},
-            systemInstruction: 'You are a friendly, helpful, and concise conversational AI. Keep your responses brief and to the point.',
-        },
-    });
+        });
+    } catch (error) {
+        return Promise.reject(error);
+    }
 };
