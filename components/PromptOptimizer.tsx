@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useReducer, useEffect } from 'react';
-import { enhancePromptStream, generateSpeech } from '../services/geminiService';
+import { enhancePromptStream } from '../services/llmService';
+import { generateSpeech } from '../services/geminiService';
 import { decode, decodeAudioData } from '../utils/audioUtils';
 import { SparklesIcon, CopyIcon, VolumeUpIcon, CheckIcon, LinkIcon, MicrophoneIcon, TrashIcon, BrainCircuitIcon, GlobeIcon, AudioWaveIcon } from './Icons';
 import type { GroundingChunk, PromptHistoryEntry } from '../types';
@@ -107,18 +108,11 @@ export const PromptOptimizer: React.FC = () => {
         }
         return;
     };
-    
-    // For now, this feature only supports Gemini
-    if (config.provider !== 'gemini') {
-        dispatch({ type: 'SET_ERROR', payload: `The Prompt Optimizer currently only supports Gemini models. Please select a Gemini model in the settings.` });
-        return;
-    }
-
 
     dispatch({ type: 'START_TRANSFORM' });
     setIsCopied(false);
 
-    await enhancePromptStream(config.apiKey, config.model, userInput, {
+    await enhancePromptStream(config, userInput, {
       onChunk: (chunk) => {
         dispatch({ type: 'STREAM_CHUNK', payload: chunk });
       },
@@ -149,7 +143,7 @@ export const PromptOptimizer: React.FC = () => {
   const handleSpeak = useCallback(async () => {
     if (!enhancedPrompt || isSpeaking || !config.apiKey) return;
     
-    // For now, this feature only supports Gemini
+    // Text-to-speech currently only supports Gemini
     if (config.provider !== 'gemini') {
         dispatch({ type: 'SET_ERROR', payload: `Text-to-speech currently only supports Gemini. Please select a Gemini model in the settings.` });
         return;
@@ -310,7 +304,7 @@ export const PromptOptimizer: React.FC = () => {
                   </button>
                 </div>
               </div>
-              {sources.length > 0 && (
+              {(sources.length > 0 && config.provider === 'gemini') && (
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-slate-600 dark:text-gray-400"><LinkIcon className="w-5 h-5" /> Grounding Sources</h3>
                   <ul className="space-y-2">

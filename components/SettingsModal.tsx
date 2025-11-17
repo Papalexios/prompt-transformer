@@ -146,7 +146,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                             </select>
                         )}
                          <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-500">
-                           Note: Some features like Prompt Optimizer and Live Chat currently only support Gemini models.
+                           Note: Advanced features like Live Chat and Text-to-Speech currently only support Gemini models.
                         </p>
                     </div>
                 </div>
