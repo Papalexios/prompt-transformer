@@ -1,0 +1,7 @@
+{
+  "name": "SOTA Prompt Transformer",
+  "description": "An advanced AI tool that transforms simple prompts into state-of-the-art, highly effective prompts for large language models. Features real-time voice conversations, search-grounded results, and text-to-speech output.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
