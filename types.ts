@@ -1,3 +1,4 @@
+
 export interface GroundingChunk {
   web?: {
     uri: string;
@@ -13,5 +14,6 @@ export interface PromptHistoryEntry {
   id: string;
   userInput: string;
   enhancedPrompt: string;
+  sources?: GroundingChunk[];
   timestamp: number;
 }

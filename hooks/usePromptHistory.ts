@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useCallback } from 'react';
 import type { PromptHistoryEntry } from '../types';
 
@@ -25,7 +26,7 @@ export const usePromptHistory = () => {
         }
     }, [history]);
 
-    const addHistoryEntry = useCallback((entryData: { userInput: string; enhancedPrompt: string }) => {
+    const addHistoryEntry = useCallback((entryData: Omit<PromptHistoryEntry, 'id' | 'timestamp'>) => {
         const newEntry: PromptHistoryEntry = {
             id: new Date().toISOString() + Math.random().toString(36).substring(2, 9),
             timestamp: Date.now(),

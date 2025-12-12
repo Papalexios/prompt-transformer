@@ -7,8 +7,12 @@ const PROMPT_ENHANCEMENT_SYSTEM_INSTRUCTION = `You are an elite AI Prompt Archit
 **Core Principles for Transformation:**
 1.  **Precision & Clarity:** Eradicate all ambiguity. Define the exact scope, goal, and desired outcome.
 2.  **Rich Context & Persona:** Inject essential context, background, and if beneficial, a specific persona for the AI to adopt (e.g., "Act as a senior software architect...").
-3.  **Structured for Success:** Employ advanced formatting (Markdown, XML tags) to delineate instructions, context, examples, and output format. Structure the prompt logically for the model to follow.
-4.  **Explicit Output Definition:** Precisely specify the desired output format (e.g., JSON schema, Markdown table, list of bullet points), tone (e.g., formal, witty, empathetic), length, and style.
+3.  **Structured for Success:** You MUST use **Markdown** formatting to delineate instructions, context, examples, and output format. Use:
+    - **Bold** for key terms and emphasis.
+    - **Headings** (##, ###) to separate sections (e.g., ### Context, ### Instructions).
+    - **Bullet points** for lists of constraints or requirements.
+    - **Code blocks** if asking for code or structured data (JSON/XML).
+4.  **Answer Engine Optimization (AEO):** Structure the prompt to ensure the final output is optimized for AI search engines (like Google SGE). This means requesting clear definitions, structured lists, and direct answers at the start of the output.
 5.  **Advanced Techniques:** Where applicable, subtly embed techniques like:
     - **Chain-of-Thought:** Guide the model to "think step-by-step" for complex reasoning tasks.
     - **Few-Shot Learning:** Provide 1-2 concise, high-quality examples to steer the model's output style and format.
@@ -17,7 +21,7 @@ const PROMPT_ENHANCEMENT_SYSTEM_INSTRUCTION = `You are an elite AI Prompt Archit
 7.  **Conciseness & Efficiency:** Despite being detailed, the final prompt must be efficient. Remove redundant words. Every token should serve a purpose.
 
 **Your Mandate:**
-Receive the user's raw input. Output ONLY the transformed, SOTA prompt. Do not include any pre-amble, explanation, or conversational text. The output is the prompt itself, ready for execution.`;
+Receive the user's raw input. Output ONLY the transformed, SOTA prompt in **Markdown** format. Do not include any pre-amble, explanation, or conversational text. The output is the prompt itself, ready for execution.`;
 
 type Callbacks = {
     onChunk: (chunk: string) => void;
@@ -61,13 +65,26 @@ const processStream = async (
 const streamGemini = async (config: LLMConfig, prompt: string, callbacks: Callbacks) => {
     try {
         const ai = new GoogleGenAI({ apiKey: config.apiKey });
+        
+        // Detect if the model supports thinking parameters (Gemini 2.5 series)
+        // Note: thinkingConfig is a preview feature.
+        const isThinkingModel = config.model.includes('gemini-2.5');
+        
+        const generationConfig: any = {
+            systemInstruction: PROMPT_ENHANCEMENT_SYSTEM_INSTRUCTION,
+            tools: [{ googleSearch: {} }],
+        };
+
+        if (isThinkingModel) {
+            // Apply thinking budget for SOTA reasoning if available
+            // Setting a conservative budget to balance latency and quality
+            generationConfig.thinkingConfig = { thinkingBudget: 2048 }; 
+        }
+
         const stream = await ai.models.generateContentStream({
             model: config.model,
             contents: prompt,
-            config: {
-                systemInstruction: PROMPT_ENHANCEMENT_SYSTEM_INSTRUCTION,
-                tools: [{ googleSearch: {} }],
-            },
+            config: generationConfig,
         });
 
         for await (const chunk of stream) {
@@ -91,8 +108,8 @@ const streamOpenAICompatible = async (config: LLMConfig, prompt: string, callbac
         openrouter: {
             url: 'https://openrouter.ai/api/v1/chat/completions',
             extraHeaders: {
-                'HTTP-Referer': 'https://sota-prompt-transformer.web.app', // Replace with your site URL
-                'X-Title': 'SOTA Prompt Transformer', // Replace with your app name
+                'HTTP-Referer': 'https://sota-prompt-transformer.web.app', 
+                'X-Title': 'SOTA Prompt Transformer', 
             }
         }
     };

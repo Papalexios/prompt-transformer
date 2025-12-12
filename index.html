@@ -2,9 +2,51 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cdefs%3e%3clinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3e%3cstop offset='0%25' stop-color='%23a855f7'/%3e%3cstop offset='100%25' stop-color='%23ec4899'/%3e%3c/linearGradient%3e%3c/defs%3e%3cpath stroke='url(%23g)' stroke-width='1.5' d='M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z'/%3e%3cpath stroke='%23fff' stroke-width='1.5' d='M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM12 8.5V7m0 10v-1.5m3.5-3.5h1.5m-10 0H7m5.25-2.75L14 7m-4 8 1.75-1.75M8.75 9.25 7 7m8 8-1.75-1.75'/%3e%3cpath fill='url(%23g)' d='M18 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-1.5 1.5.75.75.75-.75-.75-.75-.75.75Z'/%3e%3c/svg%3e" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SOTA Prompt Transformer</title>
+    
+    <!-- SEO & AEO Metadata -->
+    <title>SOTA Prompt Transformer | Professional AI Prompt Engineering</title>
+    <meta name="description" content="Transform simple ideas into State-of-the-Art (SOTA) AI prompts. Boost your results with Gemini & GPT-4 using our advanced prompt optimizer with search grounding and voice integration." />
+    <meta name="keywords" content="AI prompt engineering, prompt optimizer, SOTA prompts, Gemini, GPT-4, prompt generator, AEO, SEO for AI, voice to prompt" />
+    <meta name="author" content="Alexios Papaioannou" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sota-prompt-transformer.web.app/" />
+    <meta property="og:title" content="SOTA Prompt Transformer | Professional AI Prompt Engineering" />
+    <meta property="og:description" content="Transform simple ideas into State-of-the-Art AI prompts with real-time grounding and voice capabilities." />
+    <meta property="og:image" content="https://sota-prompt-transformer.web.app/og-image.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://sota-prompt-transformer.web.app/" />
+    <meta property="twitter:title" content="SOTA Prompt Transformer | Professional AI Prompt Engineering" />
+    <meta property="twitter:description" content="Transform simple ideas into State-of-the-Art AI prompts with real-time grounding and voice capabilities." />
+    <meta property="twitter:image" content="https://sota-prompt-transformer.web.app/og-image.png" />
+
+    <!-- AEO Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "SOTA Prompt Transformer",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "An advanced AI tool that transforms simple prompts into state-of-the-art, highly effective prompts for large language models. Features real-time voice conversations and search-grounded results.",
+      "author": {
+        "@type": "Person",
+        "name": "Alexios Papaioannou"
+      }
+    }
+    </script>
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cdefs%3e%3clinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3e%3cstop offset='0%25' stop-color='%23a855f7'/%3e%3cstop offset='100%25' stop-color='%23ec4899'/%3e%3c/linearGradient%3e%3c/defs%3e%3cpath stroke='url(%23g)' stroke-width='1.5' d='M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z'/%3e%3cpath stroke='%23fff' stroke-width='1.5' d='M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM12 8.5V7m0 10v-1.5m3.5-3.5h1.5m-10 0H7m5.25-2.75L14 7m-4 8 1.75-1.75M8.75 9.25 7 7m8 8-1.75-1.75'/%3e%3cpath fill='url(%23g)' d='M18 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-1.5 1.5.75.75.75-.75-.75-.75-.75.75Z'/%3e%3c/svg%3e" />
+    
     <script>
       // Prevent theme flash
       (function() {
@@ -19,7 +61,114 @@
         } catch (_) {}
       })();
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Added typography plugin for beautiful Markdown rendering -->
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+            typography: (theme) => ({
+              DEFAULT: {
+                css: {
+                  color: theme('colors.slate.700'),
+                  maxWidth: 'none',
+                  lineHeight: '1.6',
+                  a: {
+                    color: theme('colors.purple.600'),
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover': {
+                      color: theme('colors.purple.700'),
+                      textDecoration: 'underline',
+                    },
+                  },
+                  h1: { color: theme('colors.slate.900'), fontWeight: '800' },
+                  h2: { color: theme('colors.slate.800'), fontWeight: '700', marginTop: '1.5em', marginBottom: '0.75em' },
+                  h3: { color: theme('colors.slate.800'), fontWeight: '600', marginTop: '1.25em' },
+                  code: {
+                    color: theme('colors.purple.600'),
+                    backgroundColor: theme('colors.slate.100'),
+                    paddingLeft: '0.25rem',
+                    paddingRight: '0.25rem',
+                    paddingTop: '0.125rem',
+                    paddingBottom: '0.125rem',
+                    borderRadius: '0.25rem',
+                    fontWeight: '600',
+                  },
+                  'code::before': { content: '""' },
+                  'code::after': { content: '""' },
+                  pre: {
+                    backgroundColor: theme('colors.slate.900'),
+                    color: theme('colors.slate.50'),
+                    borderRadius: '0.5rem',
+                    padding: '1rem',
+                  },
+                  'pre code': {
+                    backgroundColor: 'transparent',
+                    color: 'inherit',
+                    fontSize: '0.9em',
+                    fontWeight: '400',
+                    padding: '0',
+                  },
+                  blockquote: {
+                    borderLeftColor: theme('colors.purple.500'),
+                    color: theme('colors.slate.600'),
+                    fontStyle: 'italic',
+                    backgroundColor: theme('colors.slate.50'),
+                    padding: '0.5rem 1rem',
+                    borderRadius: '0 0.5rem 0.5rem 0',
+                  },
+                  ul: {
+                    listStyleType: 'disc',
+                    paddingLeft: '1.5em',
+                  },
+                  li: {
+                    marginTop: '0.25em',
+                    marginBottom: '0.25em',
+                  },
+                },
+              },
+              invert: {
+                css: {
+                  color: theme('colors.gray.300'),
+                  a: {
+                    color: theme('colors.purple.400'),
+                    '&:hover': {
+                      color: theme('colors.purple.300'),
+                    },
+                  },
+                  h1: { color: theme('colors.white') },
+                  h2: { color: theme('colors.gray.100') },
+                  h3: { color: theme('colors.gray.200') },
+                  code: {
+                    color: theme('colors.pink.400'),
+                    backgroundColor: theme('colors.gray.800'),
+                  },
+                  pre: {
+                    backgroundColor: theme('colors.gray.900'),
+                    border: '1px solid ' + theme('colors.gray.800'),
+                  },
+                  blockquote: {
+                    borderLeftColor: theme('colors.purple.400'),
+                    color: theme('colors.gray.400'),
+                    backgroundColor: theme('colors.gray.800'),
+                  },
+                  strong: {
+                    color: theme('colors.white'),
+                  },
+                },
+              },
+            }),
+          },
+        },
+      }
+    </script>
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -79,7 +228,9 @@
     "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
     "react/": "https://aistudiocdn.com/react@^19.2.0/",
     "react": "https://aistudiocdn.com/react@^19.2.0",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.29.1"
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.29.1",
+    "marked": "https://esm.sh/marked@12.0.1",
+    "dompurify": "https://esm.sh/dompurify@3.0.9"
   }
 }
 </script>

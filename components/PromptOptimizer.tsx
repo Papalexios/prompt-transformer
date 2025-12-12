@@ -7,6 +7,8 @@ import type { GroundingChunk, PromptHistoryEntry } from '../types';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { usePromptHistory } from '../hooks/usePromptHistory';
 import { useLLMProvider } from '../contexts/LLMProviderContext';
+import { parse } from 'marked';
+import DOMPurify from 'dompurify';
 
 
 type State = {
@@ -22,7 +24,7 @@ type Action =
   | { type: 'STREAM_COMPLETE'; payload: GroundingChunk[] }
   | { type: 'SET_ERROR'; payload: string }
   | { type: 'RESET' }
-  | { type: 'LOAD_FROM_HISTORY'; payload: { enhancedPrompt: string } };
+  | { type: 'LOAD_FROM_HISTORY'; payload: { enhancedPrompt: string; sources?: GroundingChunk[] } };
 
 const initialState: State = {
   status: 'idle',
@@ -63,6 +65,7 @@ function reducer(state: State, action: Action): State {
         ...initialState,
         status: 'success',
         enhancedPrompt: action.payload.enhancedPrompt,
+        sources: action.payload.sources || [],
       };
     default:
       return state;
@@ -90,14 +93,6 @@ export const PromptOptimizer: React.FC = () => {
       setUserInput((prev) => prev + result);
     },
   });
-  
-  // Save to history on successful transformation
-  useEffect(() => {
-    if (status === 'success' && userInput.trim() && enhancedPrompt.trim()) {
-        addHistoryEntry({ userInput, enhancedPrompt });
-    }
-  }, [status, userInput, enhancedPrompt, addHistoryEntry]);
-
 
   const isLoading = status === 'loading' || status === 'streaming';
 
@@ -109,21 +104,34 @@ export const PromptOptimizer: React.FC = () => {
         return;
     };
 
+    // Capture current input to ensure history matches what was sent
+    const currentInput = userInput;
+    // Accumulate the prompt locally to save to history upon completion
+    let currentEnhancedPrompt = '';
+
     dispatch({ type: 'START_TRANSFORM' });
     setIsCopied(false);
 
     await enhancePromptStream(config, userInput, {
       onChunk: (chunk) => {
+        currentEnhancedPrompt += chunk;
         dispatch({ type: 'STREAM_CHUNK', payload: chunk });
       },
       onComplete: (newSources) => {
         dispatch({ type: 'STREAM_COMPLETE', payload: newSources });
+        if (currentInput.trim() && currentEnhancedPrompt.trim()) {
+            addHistoryEntry({ 
+                userInput: currentInput, 
+                enhancedPrompt: currentEnhancedPrompt,
+                sources: newSources 
+            });
+        }
       },
       onError: (err) => {
         dispatch({ type: 'SET_ERROR', payload: err.message || 'An unknown error occurred.' });
       },
     });
-  }, [userInput, config]);
+  }, [userInput, config, addHistoryEntry]);
   
   const handleMicClick = () => {
     if (isRecording) {
@@ -173,10 +181,21 @@ export const PromptOptimizer: React.FC = () => {
   
   const handleSelectHistory = (entry: PromptHistoryEntry) => {
       setUserInput(entry.userInput);
-      dispatch({ type: 'LOAD_FROM_HISTORY', payload: { enhancedPrompt: entry.enhancedPrompt } });
+      dispatch({ 
+          type: 'LOAD_FROM_HISTORY', 
+          payload: { 
+              enhancedPrompt: entry.enhancedPrompt,
+              sources: entry.sources 
+          } 
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const renderEnhancedPrompt = () => {
+    const rawHtml = parse(enhancedPrompt + (status === 'streaming' ? ' ❚' : ''));
+    const sanitizedHtml = DOMPurify.sanitize(rawHtml as string);
+    return { __html: sanitizedHtml };
+  };
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full">
@@ -289,17 +308,15 @@ export const PromptOptimizer: React.FC = () => {
           ) : (
             <>
               <div className="relative">
-                <pre className="whitespace-pre-wrap break-words font-sans text-base p-4 bg-slate-100 dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-lg text-slate-800 dark:text-gray-200 max-h-[28rem] overflow-y-auto">
-                  <code>
-                    {enhancedPrompt}
-                    {status === 'streaming' && <span className="inline-block w-2 h-5 bg-slate-700 dark:bg-white/80 ml-1 animate-pulse" />}
-                  </code>
-                </pre>
+                <div 
+                  className="prose prose-sm sm:prose-base dark:prose-invert max-w-none p-6 bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-lg text-slate-800 dark:text-gray-200 max-h-[32rem] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-400 dark:scrollbar-thumb-slate-600"
+                  dangerouslySetInnerHTML={renderEnhancedPrompt()}
+                />
                 <div className="absolute top-3 right-3 flex gap-2">
-                  <button onClick={handleSpeak} disabled={isSpeaking || status !== 'success' || config.provider !== 'gemini'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors" aria-label="Read prompt aloud">
+                  <button onClick={handleSpeak} disabled={isSpeaking || status !== 'success' || config.provider !== 'gemini'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors z-10" aria-label="Read prompt aloud">
                     <VolumeUpIcon className="w-5 h-5 text-slate-700 dark:text-gray-300" />
                   </button>
-                  <button onClick={handleCopyToClipboard} disabled={status !== 'success'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors" aria-label="Copy prompt">
+                  <button onClick={handleCopyToClipboard} disabled={status !== 'success'} className="p-2 bg-slate-200/80 dark:bg-gray-800/80 rounded-md hover:bg-slate-300/80 dark:hover:bg-gray-700/80 disabled:opacity-50 transition-colors z-10" aria-label="Copy prompt">
                     {isCopied ? <CheckIcon className="w-5 h-5 text-green-500" /> : <CopyIcon className="w-5 h-5 text-slate-700 dark:text-gray-300" />}
                   </button>
                 </div>
@@ -347,7 +364,14 @@ export const PromptOptimizer: React.FC = () => {
                             onClick={() => handleSelectHistory(entry)}
                             className="w-full text-left p-3 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-purple-500 rounded-lg"
                         >
-                            <p className="text-slate-800 dark:text-gray-200 truncate font-medium pr-8">{entry.userInput}</p>
+                            <div className="flex justify-between items-start pr-8">
+                                <p className="text-slate-800 dark:text-gray-200 truncate font-medium flex-1">{entry.userInput}</p>
+                                {entry.sources && entry.sources.length > 0 && (
+                                    <span className="ml-2 text-purple-500 flex-shrink-0" title="Has grounded sources">
+                                        <LinkIcon className="w-4 h-4" />
+                                    </span>
+                                )}
+                            </div>
                             <p className="text-xs text-slate-500 dark:text-gray-500 mt-1">{new Date(entry.timestamp).toLocaleString()}</p>
                         </button>
                         <button
